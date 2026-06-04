@@ -1,6 +1,10 @@
 "use client";
 import React, { useState } from 'react';
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import VocalTrainer from '../VocalTrainer';
+
+
+
 
 export default function OmnivusDashboard() {
   const [activeTab, setActiveTab] = useState('brain');
@@ -88,7 +92,9 @@ export default function OmnivusDashboard() {
             <button onClick={() => setActiveTab('brain')} className={`w-full text-left p-3 rounded-xl text-sm font-medium transition ${activeTab === 'brain' ? 'bg-indigo-600 text-white' : 'hover:bg-neutral-800 text-neutral-400'}`}>🧠 Central Brain</button>
             <button onClick={() => setActiveTab('student')} className={`w-full text-left p-3 rounded-xl text-sm font-medium transition ${activeTab === 'student' ? 'bg-indigo-600 text-white' : 'hover:bg-neutral-800 text-neutral-400'}`}>🎓 Student Hub</button>
             <button onClick={() => setActiveTab('creator')} className={`w-full text-left p-3 rounded-xl text-sm font-medium transition ${activeTab === 'creator' ? 'bg-indigo-600 text-white' : 'hover:bg-neutral-800 text-neutral-400'}`}>🎬 Creator Studio</button>
-          </nav>
+            <button onClick={() => setActiveTab('vocal')} className={`w-full text-left p-3 rounded-xl text-sm font-medium transition ${activeTab === 'vocal' ? 'bg-indigo-600 text-white' : 'hover:bg-neutral-800 text-neutral-400'}`}>🎤 Vocal Lab</button>
+
+            </nav>
         </div>
         <div className="text-xs text-neutral-500 font-mono">v1.1.0 • Brain Active</div>
       </aside>
