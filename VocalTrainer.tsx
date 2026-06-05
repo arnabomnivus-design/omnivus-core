@@ -1,7 +1,32 @@
 "use client";
 import React, { useState, useEffect, useRef } from 'react';
+import { createClient } from '@supabase/supabase-js';
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
+
+export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 export default function VocalTrainer() {
+  // 📡 OMNIVUS LIVE DATA PIPELINE SUBMITTER
+  const saveVocalScoreToCloud = async (detectedNode: string, exactHz: number) => {
+    try {
+      const { data, error } = await supabase
+        .from('vocal_scores')
+        .insert([
+          { 
+            note_name: detectedNode, 
+            frequency: exactHz
+          }
+        ]);
+
+      if (error) throw error;
+      console.log("🚀 Pitch Coordinates Transmitted Successfully to Mumbai Database Tables!");
+    } catch (err) {
+      console.error("❌ Data Pipeline Latency Hook Error:", err);
+    }
+  };
+ 
   const [isListening, setIsListening] = useState(false);
   const [currentNote, setCurrentNote] = useState('-');
   const [currentFreq, setCurrentFreq] = useState(0);
@@ -27,6 +52,8 @@ export default function VocalTrainer() {
 
   // 🎤 Real-Time Microphone Frequency Scanner
   const startVocalTracking = async () => {
+    if (typeof window === "undefined") return;
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
@@ -56,6 +83,7 @@ export default function VocalTrainer() {
     if (audioContextRef.current) audioContextRef.current.close();
     setCurrentNote('-');
     setCurrentFreq(0);
+    setVocalScore(0);
   };
 
   // 🧠 Autocorrelation Algorithm for Precise Pitch Tracking
@@ -63,7 +91,8 @@ export default function VocalTrainer() {
     if (!analyserRef.current) return;
     const bufferLength = analyserRef.current.fftSize;
     const dataArray = new Float32Array(bufferLength);
-    analyserRef.current.getFloat32Data(dataArray);
+    
+    (analyserRef.current as any).getFloat32TimeDomainData(dataArray);
 
     // Calculate signal power volume
     let sum = 0;
@@ -72,7 +101,6 @@ export default function VocalTrainer() {
     }
     const rms = Math.sqrt(sum / bufferLength);
 
-    // Only process if volume is loud enough (ignores background room hiss)
     if (rms > 0.01) {
       let r1 = 0, r2 = bufferLength - 1, thres = 0.2;
       for (let i = 0; i < bufferLength / 2; i++) {
@@ -84,7 +112,6 @@ export default function VocalTrainer() {
 
       const signal = dataArray.subarray(r1, r2);
       if (signal.length > 0) {
-        // Simple peak tracking algorithm to get stable fundamental frequencies
         let maxVal = -1;
         let maxIndex = -1;
         for (let i = 0; i < signal.length; i++) {
@@ -98,12 +125,14 @@ export default function VocalTrainer() {
           const sampleRate = audioContextRef.current.sampleRate;
           const estimatedFreq = sampleRate / (maxIndex + 1);
           
-          // Constrain human vocal range (60Hz to 1000Hz)
           if (estimatedFreq > 60 && estimatedFreq < 1000) {
             const finalFreq = Math.round(estimatedFreq);
             setCurrentFreq(finalFreq);
             const note = getNoteFromFrequency(finalFreq);
             setCurrentNote(note);
+            
+            // 📡 AUTO TRIGGER CLOUD TRANSMISSION HERE!
+            saveVocalScoreToCloud(note, finalFreq);
             
             // Dynamic Singing Feedback Logic!
             if (finalFreq > 100 && finalFreq < 160) {
@@ -159,23 +188,23 @@ export default function VocalTrainer() {
           
           {isListening && (
             <div className="flex items-center gap-1.5 mt-6 justify-center">
-              <span className="w-1 bg-indigo-500 h-4 animate-bounce rounded-full" style={{ animationDelay: '0.1s' }} />
-              <span className="w-1 bg-indigo-400 h-8 animate-bounce rounded-full" style={{ animationDelay: '0.3s' }} />
-              <span className="w-1 bg-indigo-600 h-12 animate-bounce rounded-full" style={{ animationDelay: '0.5s' }} />
-              <span className="w-1 bg-indigo-400 h-6 animate-bounce rounded-full" style={{ animationDelay: '0.2s' }} />
-              <span className="w-1 bg-indigo-500 h-3 animate-bounce rounded-full" style={{ animationDelay: '0.4s' }} />
+              <span className="w-1 bg-indigo-500 h-4 animate-pulse rounded-full" />
+              <span className="w-1 bg-indigo-400 h-8 animate-pulse rounded-full" />
+              <span className="w-1 bg-indigo-600 h-12 animate-pulse rounded-full" />
             </div>
           )}
         </div>
       </div>
 
-      {/* 🚀 CAPTURE STREAM BUTTON CONTROL */}
-      <div className="mt-4">
-        {isListening ? (
-          <button onClick={stopVocalTracking} className="w-full bg-red-600 hover:bg-red-500 text-white font-medium py-4 rounded-xl transition text-sm">Disconnect Microscopic Capture Stream</button>
+      {/* 🔘 STREAM ACTUATOR TRIGGER FOOTER */}
+      <div className="flex gap-4 mt-4">
+        {!isListening ? (
+          <button onClick={startVocalTracking} className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-4 rounded-xl transition-all duration-200 shadow-lg shadow-indigo-950/50">
+            Initialize Live Vocal Calibration Engine
+          </button>
         ) : (
-          <button onClick={startVocalTracking} className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-4 rounded-xl transition text-sm flex items-center justify-center gap-2">
-            <span>🎤</span> Initialize Live Vocal Calibration Engine
+          <button onClick={stopVocalTracking} className="w-full bg-rose-600 hover:bg-rose-500 text-white font-medium py-4 rounded-xl transition-all duration-200 shadow-lg shadow-rose-950/50">
+            Terminate Stream Capture Node
           </button>
         )}
       </div>

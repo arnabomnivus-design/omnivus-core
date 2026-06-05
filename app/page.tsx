@@ -3,9 +3,6 @@ import React, { useState } from 'react';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import VocalTrainer from '../VocalTrainer';
 
-
-
-
 export default function OmnivusDashboard() {
   const [activeTab, setActiveTab] = useState('brain');
   
@@ -20,7 +17,7 @@ export default function OmnivusDashboard() {
   const [creatorInput, setCreatorInput] = useState('');
   const [creatorHooks, setCreatorHooks] = useState('');
 
-  // 🧠 THE CORE AI CALL ENGINE (Updated for all key layouts)
+  // 🧠 THE CORE AI CALL ENGINE (With Custom Omnivus Identity)
   const askOmnivus = async (promptText: string, contextType: string) => {
     // 🔑 SECURE LOCAL KEY HOOK
     const apiKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY || "";
@@ -32,9 +29,13 @@ export default function OmnivusDashboard() {
     try {
       setIsLoading(true);
       
-      // Initialise the standard Google Generative AI client directly
       const genAI = new GoogleGenerativeAI(apiKey);
-      const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+      
+      // 🔮 ACTIVATING OMNIVUS COGNITIVE IDENTITY PROTOCOL
+      const model = genAI.getGenerativeModel({ 
+        model: "gemini-2.5-flash",
+        systemInstruction: "You are Omnivus OS, a highly intelligent, advanced, and sleek AI operating system built by the visionary tech founder Arnab. Never refer to yourself as Google or a standard language model. Speak confidently as the core intelligence of Omnivus, helping Arnab scale his tech empire."
+      });
 
       // Dynamic Prompting Logic: Custom instructions based on your tools!
       let finalizedPrompt = promptText;
@@ -93,8 +94,7 @@ export default function OmnivusDashboard() {
             <button onClick={() => setActiveTab('student')} className={`w-full text-left p-3 rounded-xl text-sm font-medium transition ${activeTab === 'student' ? 'bg-indigo-600 text-white' : 'hover:bg-neutral-800 text-neutral-400'}`}>🎓 Student Hub</button>
             <button onClick={() => setActiveTab('creator')} className={`w-full text-left p-3 rounded-xl text-sm font-medium transition ${activeTab === 'creator' ? 'bg-indigo-600 text-white' : 'hover:bg-neutral-800 text-neutral-400'}`}>🎬 Creator Studio</button>
             <button onClick={() => setActiveTab('vocal')} className={`w-full text-left p-3 rounded-xl text-sm font-medium transition ${activeTab === 'vocal' ? 'bg-indigo-600 text-white' : 'hover:bg-neutral-800 text-neutral-400'}`}>🎤 Vocal Lab</button>
-
-            </nav>
+          </nav>
         </div>
         <div className="text-xs text-neutral-500 font-mono">v1.1.0 • Brain Active</div>
       </aside>
@@ -148,9 +148,14 @@ export default function OmnivusDashboard() {
               <button onClick={handleCreatorTool} disabled={isLoading} className="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-4 rounded-xl text-sm font-medium transition disabled:opacity-50">Generate Hooks</button>
             </div>
             <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 overflow-y-auto whitespace-pre-wrap text-sm text-neutral-300 font-mono h-full">
-              {creatorHooks || "Your high-conversion hooks will print here."}
+              {creatorHooks || "Your high-retention hook vectors will print here."}
             </div>
           </div>
+        )}
+
+        {/* TAB 4: VOCAL LAB */}
+        {activeTab === 'vocal' && (
+          <VocalTrainer />
         )}
 
       </main>
